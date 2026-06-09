@@ -180,6 +180,6 @@ CREATE OR REPLACE TRIGGER delete_order
 EXECUTE FUNCTION trigger_delete();
 
 delete  from ss10_bai6.orders where orders.or_id = 'O007';
-select * from ss10_bai6.orders where or_id = 'O005';
-select * from ss10_bai6.products where pro_id = 'P005';
+select * from ss10_bai6.orders where or_id = 'O007';
+select * from ss10_bai6.products where pro_id = 'P007';
 select *from products_log;
