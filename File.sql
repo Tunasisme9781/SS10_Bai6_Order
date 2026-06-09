@@ -77,8 +77,8 @@ create table ss10_bai6.products_log(
                              log_id char(10) ,
                              log_pro_id char(10),
                              log_action varchar(50),
-                             old_stock decimal(10,2),
-                             new_stock decimal(10,2),
+                             old_stock int,
+                             new_stock int,
                              log_time date default current_date
 
 );
