@@ -48,16 +48,16 @@ CREATE OR REPLACE FUNCTION trigger_before_insert()
 $$
 declare v_stock int;
 begin
-    IF NEW.quantity < 0 THEN
-        RAISE EXCEPTION 'giá sản phẩm không hợp lệ';
+    IF NEW.quantity <= 0 THEN
+        RAISE EXCEPTION 'số lượng sản phẩm không hợp lệ';
     end if;
 
     select pro_stock into v_stock from ss10_bai6.products where pro_id = new.pro_id;
-    IF NEW.quantity > v_stock THEN
-        RAISE EXCEPTION 'giá sản phẩm không hợp lệ';
-    end if;
     if not FOUND then
         raise exception 'Mã sản phẩm không tồn tại';
+    end if;
+ IF NEW.quantity > v_stock THEN
+        RAISE EXCEPTION 'số lượng sản phẩm tồn kho không đủ';
     end if;
     RETURN NEW;
 end;
@@ -70,10 +70,10 @@ CREATE OR REPLACE TRIGGER before_insert_order
 EXECUTE FUNCTION trigger_before_insert();
 --test giá < 0
 insert into ss10_bai6.orders  values
-    ('0011','P001', 10, true);
+    ('0011','P001', -10, true);
 
 --tạo bảng product_logs để lưu lại lịch sử thao tác
-create table products_log(
+create table ss10_bai6.products_log(
                              log_id char(10) ,
                              log_pro_id char(10),
                              log_action varchar(50),
@@ -95,7 +95,7 @@ BEGIN
     SET pro_stock = pro_stock - new.quantity
     where products.pro_id = new.pro_id;
     select pro_stock into v_new_stock from ss10_bai6.products where pro_id = new.pro_id;
-    insert into products_log values
+    insert into ss10_bai6.products_log values
         (new.or_id,new.pro_id,'INSERT',v_old_stock,v_new_stock);
     return new;
 END;
@@ -108,7 +108,7 @@ CREATE OR REPLACE TRIGGER after_insert_product
 EXECUTE FUNCTION trigger_after_insert();
 insert into ss10_bai6.orders
 values('0013','P002', 10, true);
-select *from products_log;
+select *from ss10_bai6.products_log;
 
 -- PHẦN 2:Khi chỉnh sửa đơn hàng điều chỉnh tồn kho theo sự thay đổi số lượng
 create or replace function trigger_update()
@@ -132,7 +132,7 @@ begin
     UPDATE ss10_bai6.products
     SET pro_stock = pro_stock + old.quantity - new.quantity
     where pro_id = old.pro_id;
-    insert into products_log(log_id, log_pro_id, log_action, old_stock, new_stock)  values
+    insert into ss10_bai6.products_log(log_id, log_pro_id, log_action, old_stock, new_stock)  values
         (new.or_id,new.pro_id,'UPDATE',v_stock,(v_stock + OLD.quantity - NEW.quantity));
     return new;
 
@@ -148,7 +148,7 @@ set quantity = 125
 where orders.or_id = 'O020';
 select * from ss10_bai6.orders where or_id = 'O004';
 select * from ss10_bai6.products where pro_id = 'P004';
-select *from products_log;
+select *from ss10_bai6.products_log;
 
 --Phần 3: Khi hủy/xóa đơn hàng: trả lại tồn kho tương ứng
 
@@ -167,7 +167,7 @@ begin
     UPDATE ss10_bai6.products
     SET pro_stock = pro_stock + old.quantity
     where pro_id = old.pro_id;
-    insert into products_log(log_id, log_pro_id, log_action, old_stock, new_stock)  values
+    insert into ss10_bai6.products_log(log_id, log_pro_id, log_action, old_stock, new_stock)  values
         (old.or_id,old.pro_id,'DELETE',v_stock,(v_stock + OLD.quantity));
     return old;
 
@@ -182,4 +182,4 @@ EXECUTE FUNCTION trigger_delete();
 delete  from ss10_bai6.orders where orders.or_id = 'O007';
 select * from ss10_bai6.orders where or_id = 'O007';
 select * from ss10_bai6.products where pro_id = 'P007';
-select *from products_log;
+select *from ss10_bai6.products_log;
